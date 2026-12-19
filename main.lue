@@ -1,0 +1,621 @@
+--[[ GAMDY · v1 المميز ✨ — KEY + AUTO FARM ]]
+local SECRET_KEY = "gemdy-1prumim1"
+local FALCON_IMAGE = "PUT_IMAGE_URL_HERE"
+
+local P  = game:GetService("Players")
+local W  = game:GetService("Workspace")
+local V  = game:GetService("VirtualInputManager")
+local RS = game:GetService("RunService")
+local U  = game:GetService("UserInputService")
+local LP = P.LocalPlayer
+
+local S = {run=true, busy=false, logs={}, L=0, R=0, Lt=0, Sl=0, F=0, phase="جاهز", min=false}
+
+local function log(m)
+  table.insert(S.logs, 1, m)
+  if #S.logs > 4 then table.remove(S.logs) end
+  S.phase = m
+end
+
+local function any(s, t)
+  if not s then return false end
+  local l = string.lower(tostring(s))
+  for i = 1, #t do
+    if string.find(l, string.lower(t[i]), 1, true) then return true end
+  end
+  return false
+end
+
+local function hrp()
+  local c = LP.Character
+  return c and c:FindFirstChild("HumanoidRootPart")
+end
+
+local function tap(x, y)
+  pcall(function()
+    V:SendMouseButtonEvent(x, y, 0, true, game, 1)
+    task.wait(0.05)
+    V:SendMouseButtonEvent(x, y, 0, false, game, 1)
+  end)
+end
+
+local function pressText(kws)
+  local pg = LP:FindFirstChild("PlayerGui")
+  if not pg then return false end
+  for _, d in ipairs(pg:GetDescendants()) do
+    if d:IsA("TextLabel") and d.Text and d.Text ~= "" then
+      if any(d.Text, kws) then
+        local p, s = d.AbsolutePosition, d.AbsoluteSize
+        tap(p.X + s.X/2, p.Y + s.Y/2)
+        return true
+      end
+    end
+  end
+  return false
+end
+
+local function findPrompt(kws)
+  for _, d in ipairs(W:GetDescendants()) do
+    if d:IsA("ProximityPrompt") then
+      local t = (d.ActionText or "").." "..(d.ObjectText or "").." "..d.Parent.Name
+      if any(t, kws) then return d end
+    end
+  end
+  return nil
+end
+
+local function usePrompt(p)
+  if not p then return false end
+  local h = hrp()
+  if h then
+    local ok, pos = pcall(function() return p.Parent:GetPivot().Position end)
+    if ok then pcall(function() h.CFrame = CFrame.new(pos + Vector3.new(0, 3, 0)) end) end
+  end
+  task.wait(0.15)
+  pcall(function()
+    p.Enabled = true
+    p:InputHoldBegin()
+    task.wait(math.max(p.HoldDuration or 0.1, 0.15) + 0.05)
+    p:InputHoldEnd()
+  end)
+  return true
+end
+
+local function dead()
+  local l = {}
+  for _, d in ipairs(W:GetDescendants()) do
+    if d:IsA("Model") and any(d.Name, {"Pigeon", "Dove"}) then
+      local h = d:FindFirstChildOfClass("Humanoid")
+      if h and h.Health <= 0 then table.insert(l, d) end
+    end
+  end
+  return l
+end
+
+local function loop()
+  if S.busy then return end
+  S.busy = true
+  log("▶️ بدء الفارم")
+  task.wait(0.5)
+  usePrompt(findPrompt({"Ride", "اركب", "Camel", "جمل"}))
+  task.wait(0.5)
+
+  while S.run do
+    if #dead() > 0 then
+      for _, d in ipairs(dead()) do
+        local ok, pos = pcall(function() return d:GetPivot().Position end)
+        if ok and hrp() then
+          pcall(function() hrp().CFrame = CFrame.new(pos + Vector3.new(0, 3, 0)) end)
+          task.wait(0.4)
+          S.Lt = S.Lt + 1
+        end
+      end
+      usePrompt(findPrompt({"Sell", "بيع", "السوق"}))
+      task.wait(0.6)
+      S.Sl = S.Sl + 1
+    end
+
+    usePrompt(findPrompt({"Set your falcon down", "ضع صقرك", "الوكر"}))
+    task.wait(0.3)
+
+    if pressText({"هدم"}) then
+      S.L = S.L + 1
+      log("🚀 إطلاق #"..S.L)
+    end
+    task.wait(0.5)
+
+    log("⏳ انتظار الصيد")
+    local st = tick()
+    local got = false
+    while S.run and (tick() - st) < 18 do
+      if #dead() > 0 then got = true; break end
+      task.wait(0.25)
+    end
+
+    if S.run and not got then
+      pressText({"ادعو"})
+      S.R = S.R + 1
+      S.F = S.F + 1
+      log("🔁 إعادة #"..S.F)
+      task.wait(0.6)
+    end
+    task.wait(0.2)
+  end
+  log("⏸️ توقف")
+  S.busy = false
+end
+
+-- ═══════════ SAVE KEY ═══════════
+local function isKeySaved()
+  local ok, exists = pcall(function() return isfile("gamdy_key.txt") end)
+  if not ok or not exists then return false end
+  local ok2, content = pcall(function() return readfile("gamdy_key.txt") end)
+  return ok2 and content == SECRET_KEY
+end
+
+local function saveKey()
+  pcall(function() writefile("gamdy_key.txt", SECRET_KEY) end)
+end
+
+-- ═══════════ MAIN UI ═══════════
+local function launchUI()
+  local old = LP.PlayerGui:FindFirstChild("GAMDY_v1")
+  if old then old:Destroy() end
+
+  local BG = Color3.fromRGB(10, 12, 22)
+  local CARD = Color3.fromRGB(22, 26, 42)
+  local ACC = Color3.fromRGB(130, 210, 255)
+  local MINT = Color3.fromRGB(95, 235, 175)
+  local RED = Color3.fromRGB(255, 95, 115)
+  local GOLD = Color3.fromRGB(255, 200, 90)
+  local TXT = Color3.fromRGB(245, 248, 255)
+  local SUB = Color3.fromRGB(155, 165, 190)
+
+  local g = Instance.new("ScreenGui")
+  g.Name = "GAMDY_v1"
+  g.ResetOnSpawn = false
+  g.IgnoreGuiInset = true
+  g.DisplayOrder = 999
+  g.Parent = LP:WaitForChild("PlayerGui")
+
+  local panel = Instance.new("Frame")
+  panel.Size = UDim2.new(0, 300, 0, 400)
+  panel.Position = UDim2.new(0, 20, 0, 80)
+  panel.BackgroundColor3 = BG
+  panel.BackgroundTransparency = 0.05
+  panel.BorderSizePixel = 0
+  panel.ClipsDescendants = true
+  panel.Parent = g
+  Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 26)
+
+  if FALCON_IMAGE ~= "PUT_IMAGE_URL_HERE" then
+    local img = Instance.new("ImageLabel")
+    img.Size = UDim2.new(1, 0, 1, 0)
+    img.BackgroundTransparency = 1
+    img.Image = FALCON_IMAGE
+    img.ImageTransparency = 0.82
+    img.ScaleType = Enum.ScaleType.Crop
+    img.ZIndex = 0
+    img.Parent = panel
+
+    local dark = Instance.new("Frame")
+    dark.Size = UDim2.new(1, 0, 1, 0)
+    dark.BackgroundColor3 = BG
+    dark.BackgroundTransparency = 0.45
+    dark.BorderSizePixel = 0
+    dark.ZIndex = 1
+    dark.Parent = panel
+  end
+
+  local stroke = Instance.new("UIStroke")
+  stroke.Color = Color3.new(1, 1, 1)
+  stroke.Thickness = 1
+  stroke.Transparency = 0.82
+  stroke.Parent = panel
+
+  local header = Instance.new("Frame")
+  header.Size = UDim2.new(1, -20, 0, 50)
+  header.Position = UDim2.new(0, 10, 0, 10)
+  header.BackgroundTransparency = 1
+  header.ZIndex = 2
+  header.Parent = panel
+
+  local logo = Instance.new("Frame")
+  logo.Size = UDim2.new(0, 36, 0, 36)
+  logo.Position = UDim2.new(0, 4, 0.5, -18)
+  logo.BackgroundColor3 = ACC
+  logo.BorderSizePixel = 0
+  logo.ZIndex = 3
+  logo.Parent = header
+  Instance.new("UICorner", logo).CornerRadius = UDim.new(1, 0)
+
+  local logoIcon = Instance.new("TextLabel")
+  logoIcon.Size = UDim2.new(1, 0, 1, 0)
+  logoIcon.BackgroundTransparency = 1
+  logoIcon.Text = "🦅"
+  logoIcon.TextSize = 17
+  logoIcon.ZIndex = 4
+  logoIcon.Parent = logo
+
+  local title = Instance.new("TextLabel")
+  title.Size = UDim2.new(1, -110, 0, 18)
+  title.Position = UDim2.new(0, 48, 0, 4)
+  title.BackgroundTransparency = 1
+  title.Text = "GAMDY"
+  title.TextColor3 = TXT
+  title.Font = Enum.Font.GothamBold
+  title.TextSize = 15
+  title.TextXAlignment = Enum.TextXAlignment.Left
+  title.ZIndex = 3
+  title.Parent = header
+
+  local sub = Instance.new("TextLabel")
+  sub.Size = UDim2.new(1, -110, 0, 14)
+  sub.Position = UDim2.new(0, 48, 0, 22)
+  sub.BackgroundTransparency = 1
+  sub.Text = "v1 المميز ✨"
+  sub.TextColor3 = GOLD
+  sub.Font = Enum.Font.GothamMedium
+  sub.TextSize = 10
+  sub.TextXAlignment = Enum.TextXAlignment.Left
+  sub.ZIndex = 3
+  sub.Parent = header
+
+  local minBtn = Instance.new("TextButton")
+  minBtn.Size = UDim2.new(0, 30, 0, 30)
+  minBtn.Position = UDim2.new(1, -34, 0.5, -15)
+  minBtn.BackgroundColor3 = CARD
+  minBtn.Text = "−"
+  minBtn.TextColor3 = TXT
+  minBtn.Font = Enum.Font.GothamBold
+  minBtn.TextSize = 20
+  minBtn.BorderSizePixel = 0
+  minBtn.ZIndex = 3
+  minBtn.Parent = header
+  Instance.new("UICorner", minBtn).CornerRadius = UDim.new(1, 0)
+
+  local tog = Instance.new("TextButton")
+  tog.Size = UDim2.new(1, -20, 0, 50)
+  tog.Position = UDim2.new(0, 10, 0, 66)
+  tog.BackgroundColor3 = RED
+  tog.Text = "⏸  إيقاف الفارم"
+  tog.TextColor3 = TXT
+  tog.Font = Enum.Font.GothamBold
+  tog.TextSize = 15
+  tog.BorderSizePixel = 0
+  tog.AutoButtonColor = false
+  tog.ZIndex = 3
+  tog.Parent = panel
+  Instance.new("UICorner", tog).CornerRadius = UDim.new(0, 14)
+
+  local status = Instance.new("TextLabel")
+  status.Size = UDim2.new(1, -20, 0, 34)
+  status.Position = UDim2.new(0, 10, 0, 122)
+  status.BackgroundColor3 = CARD
+  status.BackgroundTransparency = 0.3
+  status.Text = "  الحالة: جاهز"
+  status.TextColor3 = SUB
+  status.Font = Enum.Font.GothamMedium
+  status.TextSize = 12
+  status.TextXAlignment = Enum.TextXAlignment.Left
+  status.BorderSizePixel = 0
+  status.ZIndex = 3
+  status.Parent = panel
+  Instance.new("UICorner", status).CornerRadius = UDim.new(0, 10)
+
+  local stats = Instance.new("Frame")
+  stats.Size = UDim2.new(1, -20, 0, 80)
+  stats.Position = UDim2.new(0, 10, 0, 162)
+  stats.BackgroundTransparency = 1
+  stats.ZIndex = 3
+  stats.Parent = panel
+
+  local function cell(i, icon, label, color)
+    local c = Instance.new("Frame")
+    c.Size = UDim2.new(0.5, -4, 0.5, -3)
+    local col = (i - 1) % 2
+    local row = math.floor((i - 1) / 2)
+    c.Position = UDim2.new(col * 0.5, col * 4 + 2, row * 0.5, row * 4 + 2)
+    c.BackgroundColor3 = CARD
+    c.BackgroundTransparency = 0.25
+    c.BorderSizePixel = 0
+    c.ZIndex = 4
+    c.Parent = stats
+    Instance.new("UICorner", c).CornerRadius = UDim.new(0, 8)
+
+    local l = Instance.new("TextLabel")
+    l.Size = UDim2.new(1, -8, 0, 12)
+    l.Position = UDim2.new(0, 6, 0, 2)
+    l.BackgroundTransparency = 1
+    l.Text = icon.."  "..label
+    l.TextColor3 = SUB
+    l.Font = Enum.Font.GothamMedium
+    l.TextSize = 9
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    l.ZIndex = 5
+    l.Parent = c
+
+    local v = Instance.new("TextLabel")
+    v.Size = UDim2.new(1, -8, 0, 18)
+    v.Position = UDim2.new(0, 6, 0, 14)
+    v.BackgroundTransparency = 1
+    v.Text = "0"
+    v.TextColor3 = color
+    v.Font = Enum.Font.GothamBold
+    v.TextSize = 16
+    v.TextXAlignment = Enum.TextXAlignment.Left
+    v.ZIndex = 5
+    v.Parent = c
+    return v
+  end
+
+  local vL = cell(1, "🚀", "إطلاق", MINT)
+  local vR = cell(2, "📣", "استدعاء", ACC)
+  local vLt = cell(3, "🎯", "التقاط", ACC)
+  local vSl = cell(4, "💰", "بيع", GOLD)
+
+  local logBox = Instance.new("TextLabel")
+  logBox.Size = UDim2.new(1, -20, 0, 86)
+  logBox.Position = UDim2.new(0, 10, 0, 250)
+  logBox.BackgroundColor3 = CARD
+  logBox.BackgroundTransparency = 0.3
+  logBox.Text = "  📜 السجل"
+  logBox.TextColor3 = SUB
+  logBox.Font = Enum.Font.Code
+  logBox.TextSize = 10
+  logBox.TextXAlignment = Enum.TextXAlignment.Left
+  logBox.TextYAlignment = Enum.TextYAlignment.Top
+  logBox.TextWrapped = true
+  logBox.BorderSizePixel = 0
+  logBox.ZIndex = 3
+  logBox.Parent = panel
+  Instance.new("UICorner", logBox).CornerRadius = UDim.new(0, 8)
+
+  local foot = Instance.new("TextLabel")
+  foot.Size = UDim2.new(1, -20, 0, 20)
+  foot.Position = UDim2.new(0, 10, 1, -28)
+  foot.BackgroundTransparency = 1
+  foot.Text = "© 2026 GAMDY · v1 المميز ✨"
+  foot.TextColor3 = GOLD
+  foot.Font = Enum.Font.GothamBold
+  foot.TextSize = 9
+  foot.ZIndex = 3
+  foot.Parent = panel
+
+  local orb = Instance.new("TextButton")
+  orb.Size = UDim2.new(0, 68, 0, 68)
+  orb.Position = UDim2.new(0, 40, 0, 130)
+  orb.BackgroundColor3 = ACC
+  orb.Text = "🦅"
+  orb.TextColor3 = Color3.fromRGB(0, 30, 60)
+  orb.Font = Enum.Font.GothamBold
+  orb.TextSize = 28
+  orb.BorderSizePixel = 0
+  orb.Visible = false
+  orb.Parent = g
+  Instance.new("UICorner", orb).CornerRadius = UDim.new(1, 0)
+
+  local oS = Instance.new("UIStroke")
+  oS.Color = Color3.new(1, 1, 1)
+  oS.Thickness = 2
+  oS.Transparency = 0.4
+  oS.Parent = orb
+
+  local function drag(h, t)
+    local a, b, c, d
+    h.InputBegan:Connect(function(i)
+      if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+        a = true; c = i.Position; d = t.Position
+        i.Changed:Connect(function()
+          if i.UserInputState == Enum.UserInputState.End then a = false end
+        end)
+      end
+    end)
+    h.InputChanged:Connect(function(i)
+      if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then b = i end
+    end)
+    U.InputChanged:Connect(function(i)
+      if a and i == b then
+        local del = i.Position - c
+        t.Position = UDim2.new(d.X.Scale, d.X.Offset + del.X, d.Y.Scale, d.Y.Offset + del.Y)
+      end
+    end)
+  end
+
+  drag(header, panel)
+  drag(orb, orb)
+
+  minBtn.MouseButton1Click:Connect(function()
+    S.min = true
+    panel.Visible = false
+    orb.Visible = true
+    orb.Position = UDim2.new(panel.Position.X.Scale, panel.Position.X.Offset, panel.Position.Y.Scale, panel.Position.Y.Offset)
+  end)
+
+  orb.MouseButton1Click:Connect(function()
+    S.min = false
+    orb.Visible = false
+    panel.Visible = true
+  end)
+
+  tog.MouseButton1Click:Connect(function()
+    S.run = not S.run
+    if S.run then
+      tog.Text = "⏸  إيقاف الفارم"
+      tog.BackgroundColor3 = RED
+      tog.TextColor3 = TXT
+      task.spawn(loop)
+    else
+      tog.Text = "▶  تشغيل الفارم"
+      tog.BackgroundColor3 = MINT
+      tog.TextColor3 = Color3.fromRGB(0, 30, 20)
+    end
+  end)
+
+  RS.RenderStepped:Connect(function()
+    status.Text = "  الحالة: "..S.phase
+    vL.Text = tostring(S.L)
+    vR.Text = tostring(S.R)
+    vLt.Text = tostring(S.Lt)
+    vSl.Text = tostring(S.Sl)
+    if #S.logs > 0 then
+      local sh = {}
+      for i = 1, math.min(#S.logs, 4) do table.insert(sh, S.logs[i]) end
+      logBox.Text = table.concat(sh, "\n")
+    end
+  end)
+
+  -- 🚀 اشتغل تلقائياً
+  task.spawn(loop)
+end
+
+-- ═══════════ 🔑 KEY SCREEN ═══════════
+local function showKeyScreen()
+  local old = LP.PlayerGui:FindFirstChild("GAMDY_Key")
+  if old then old:Destroy() end
+
+  local BG = Color3.fromRGB(10, 12, 22)
+  local CARD = Color3.fromRGB(22, 26, 42)
+  local MINT = Color3.fromRGB(95, 235, 175)
+  local RED = Color3.fromRGB(255, 95, 115)
+  local GOLD = Color3.fromRGB(255, 200, 90)
+  local TXT = Color3.fromRGB(245, 248, 255)
+  local SUB = Color3.fromRGB(155, 165, 190)
+
+  local g = Instance.new("ScreenGui")
+  g.Name = "GAMDY_Key"
+  g.ResetOnSpawn = false
+  g.IgnoreGuiInset = true
+  g.DisplayOrder = 1000
+  g.Parent = LP:WaitForChild("PlayerGui")
+
+  local panel = Instance.new("Frame")
+  panel.Size = UDim2.new(0, 310, 0, 260)
+  panel.Position = UDim2.new(0.5, -155, 0.5, -130)
+  panel.BackgroundColor3 = BG
+  panel.BackgroundTransparency = 0.05
+  panel.BorderSizePixel = 0
+  panel.Parent = g
+  Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 26)
+
+  if FALCON_IMAGE ~= "PUT_IMAGE_URL_HERE" then
+    local img = Instance.new("ImageLabel")
+    img.Size = UDim2.new(1, 0, 1, 0)
+    img.BackgroundTransparency = 1
+    img.Image = FALCON_IMAGE
+    img.ImageTransparency = 0.85
+    img.ScaleType = Enum.ScaleType.Crop
+    img.ZIndex = 0
+    img.Parent = panel
+  end
+
+  local stroke = Instance.new("UIStroke")
+  stroke.Color = Color3.new(1, 1, 1)
+  stroke.Thickness = 1
+  stroke.Transparency = 0.8
+  stroke.Parent = panel
+
+  local title = Instance.new("TextLabel")
+  title.Size = UDim2.new(1, -20, 0, 30)
+  title.Position = UDim2.new(0, 10, 0, 14)
+  title.BackgroundTransparency = 1
+  title.Text = "🔑  مفتاح الدخول"
+  title.TextColor3 = GOLD
+  title.Font = Enum.Font.GothamBold
+  title.TextSize = 18
+  title.Parent = panel
+
+  local sub = Instance.new("TextLabel")
+  sub.Size = UDim2.new(1, -20, 0, 16)
+  sub.Position = UDim2.new(0, 10, 0, 44)
+  sub.BackgroundTransparency = 1
+  sub.Text = "GAMDY · v1 المميز ✨"
+  sub.TextColor3 = SUB
+  sub.Font = Enum.Font.GothamMedium
+  sub.TextSize = 11
+  sub.Parent = panel
+
+  local box = Instance.new("TextBox")
+  box.Size = UDim2.new(1, -40, 0, 40)
+  box.Position = UDim2.new(0, 20, 0, 76)
+  box.BackgroundColor3 = CARD
+  box.BackgroundTransparency = 0.2
+  box.PlaceholderText = "أدخل المفتاح..."
+  box.PlaceholderColor3 = SUB
+  box.Text = ""
+  box.TextColor3 = TXT
+  box.Font = Enum.Font.Code
+  box.TextSize = 12
+  box.ClearTextOnFocus = false
+  box.BorderSizePixel = 0
+  box.Parent = panel
+  Instance.new("UICorner", box).CornerRadius = UDim.new(0, 10)
+
+  local status = Instance.new("TextLabel")
+  status.Size = UDim2.new(1, -40, 0, 18)
+  status.Position = UDim2.new(0, 20, 0, 122)
+  status.BackgroundTransparency = 1
+  status.Text = ""
+  status.TextColor3 = RED
+  status.Font = Enum.Font.GothamBold
+  status.TextSize = 11
+  status.Parent = panel
+
+  local btn = Instance.new("TextButton")
+  btn.Size = UDim2.new(1, -40, 0, 44)
+  btn.Position = UDim2.new(0, 20, 0, 148)
+  btn.BackgroundColor3 = MINT
+  btn.Text = "✓  تأكيد المفتاح"
+  btn.TextColor3 = Color3.fromRGB(0, 30, 20)
+  btn.Font = Enum.Font.GothamBold
+  btn.TextSize = 15
+  btn.BorderSizePixel = 0
+  btn.AutoButtonColor = false
+  btn.Parent = panel
+  Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 12)
+
+  local hint = Instance.new("TextLabel")
+  hint.Size = UDim2.new(1, -40, 0, 20)
+  hint.Position = UDim2.new(0, 20, 0, 198)
+  hint.BackgroundTransparency = 1
+  hint.Text = "🔒  المفتاح يُطلب مرة واحدة فقط"
+  hint.TextColor3 = SUB
+  hint.Font = Enum.Font.GothamMedium
+  hint.TextSize = 10
+  hint.Parent = panel
+
+  local foot = Instance.new("TextLabel")
+  foot.Size = UDim2.new(1, -20, 0, 20)
+  foot.Position = UDim2.new(0, 10, 1, -28)
+  foot.BackgroundTransparency = 1
+  foot.Text = "© 2026 GAMDY"
+  foot.TextColor3 = GOLD
+  foot.Font = Enum.Font.GothamBold
+  foot.TextSize = 9
+  foot.Parent = panel
+
+  local function tryKey()
+    if box.Text == SECRET_KEY then
+      status.Text = "✓  تم التحقق!"
+      status.TextColor3 = MINT
+      saveKey()
+      task.wait(0.6)
+      g:Destroy()
+      launchUI()
+    else
+      status.Text = "✗  المفتاح غير صحيح!"
+      status.TextColor3 = RED
+      box.Text = ""
+    end
+  end
+
+  btn.MouseButton1Click:Connect(tryKey)
+  box.FocusLost:Connect(tryKey)
+end
+
+-- ═══════════ 🚀 START ═══════════
+if isKeySaved() then
+  launchUI()
+else
+  showKeyScreen()
+end
